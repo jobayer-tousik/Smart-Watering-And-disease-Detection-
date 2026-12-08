@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CSE-317 Project Report Draft - Smart Watering and Plant Disease Detection</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; @bottom-center { content: counter(page); font-size: 9pt; } }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; margin: 0; }
+  .bn { font-family: "Nirmala UI", "Vrinda", sans-serif; }
+  h1 { font-size: 16pt; border-bottom: 2px solid #111; padding-bottom: 3px; margin: 0 0 8px; }
+  h2 { font-size: 12.5pt; margin: 14px 0 5px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10px 0 3px; break-after: avoid; }
+  p { margin: 4px 0 7px; text-align: justify; }
+  ul, ol { margin: 4px 0 8px; padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-size: 9.5pt; }
+  th, td { border: 1px solid #555; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  tr { break-inside: avoid; }
+  pre { font-family: Consolas, monospace; font-size: 8.8pt; border: 1px solid #999; background: #f6f6f6; padding: 6px 8px; margin: 4px 0 8px; white-space: pre-wrap; break-inside: avoid; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; }
+  .page { break-before: page; }
+  .note { border: 1px solid #111; padding: 8px 12px; margin: 8px 0; }
+  .cover { text-align: center; border: 2px solid #111; padding: 22px 28px; }
+  .cover .left { text-align: left; margin-top: 14px; }
+  .fill { display: inline-block; min-width: 230px; border-bottom: 1px solid #111; }
+  figure { margin: 6px 0 10px; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 9.5pt; margin-top: 4px; }
+  svg { max-width: 100%; height: auto; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; fill: #111; }
+  svg .b { fill: #fff; stroke: #111; stroke-width: 1.4; }
+  svg .w { fill: none; stroke: #111; stroke-width: 1.3; }
+  svg .s { font-size: 10.5px; }
+  svg .h { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- ============ GUIDE (not part of the report) ============ -->
+<section class="bn">
+<h1>আগে এটা পড়ুন (এই পাতা report-এ লিখবেন না)</h1>
+<div class="note">
+<b>Report হাতে লিখতে হবে।</b> Guideline (3, 3.3) অনুযায়ী typed বা printed report গ্রহণ করা হবে না।
+এই PDF শুধু দেখে লেখার খসড়া; এটা সরাসরি জমা দেবেন না।
+</div>
+<ul>
+  <li>গ্রুপের প্রত্যেকে <b>আলাদা করে</b> লিখবে। বাক্যগুলো নিজের ভাষায় লিখুন এবং বুঝে লিখুন, কারণ viva-তে সবাইকে পুরো প্রজেক্ট ব্যাখ্যা করতে হবে।</li>
+  <li><b>Circuit diagram</b> ও <b>flowchart</b> হাতে আঁকতে হবে। এখানের ছবি দেখে আঁকুন, প্রতিটি connection-এ label দিন।</li>
+  <li>ফাঁকা ঘর (নাম, ID, section, group, teacher, তারিখ, নিজের contribution) নিজে পূরণ করবেন।</li>
+  <li><b>জমা দেওয়ার আগে নিজের hardware-এর সাথে মিলিয়ে নিন:</b> component-এর model/rating, supply, আর Table 3.2-এর ফলাফল। যা পরীক্ষা করেননি তা "tested" লিখবেন না।</li>
+  <li>CamScanner দিয়ে scan করে <b>একটি PDF</b>, সর্বোচ্চ <b>10 MB</b>। নাম: <code>Section_GroupNo_StudentID_Report.pdf</code></li>
+  <li>নিজের report form-এ upload করুন: <code>https://forms.gle/gHZCEax8suc2dbPc8</code>। মূল হাতে লেখা কপি presentation-এর দিন সাথে রাখুন।</li>
+</ul>
+</section>
+
+<!-- ============ COVER ============ -->
+<section class="page">
+<div class="cover">
+  <h2>Daffodil International University</h2>
+  <p style="text-align:center">Department of Computer Science and Engineering</p>
+  <p style="text-align:center"><b>Course:</b> CSE-317 - Microprocessor and Microcontrollers<br><b>Semester:</b> Fall 2026</p>
+  <h1 style="margin-top:22px;border:0">Project Report</h1>
+  <p style="text-align:center;font-size:13pt"><b>Project Title:</b><br>Smart Plant Watering and Disease Detection System using ESP32</p>
+  <div class="left">
+    <p><b>Submitted by</b></p>
+    <p>Name: <span class="fill"></span></p>
+    <p>Student ID: <span class="fill"></span></p>
+    <p>Section: <span class="fill"></span></p>
+    <p>Group No: <span class="fill"></span></p>
+    <p style="margin-top:14px"><b>Group members</b></p>
+    <table><tr><th style="width:8%">SL</th><th>Name</th><th style="width:35%">Student ID</th></tr>
+      <tr><td>1</td><td>&nbsp;</td><td></td></tr><tr><td>2</td><td>&nbsp;</td><td></td></tr>
+      <tr><td>3</td><td>&nbsp;</td><td></td></tr><tr><td>4</td><td>&nbsp;</td><td></td></tr></table>
+    <p style="margin-top:14px"><b>Submitted to</b></p>
+    <p>Course teacher's name: <span class="fill"></span></p>
+    <p>Designation: <span class="fill"></span></p>
+    <p style="margin-top:14px">Date of submission: <span class="fill"></span></p>
+  </div>
+</div>
+</section>
+
+<!-- ============ CHAPTER 1 ============ -->
+<section class="page">
+<h1>Chapter 1 - Introduction</h1>
+<p><i>This chapter describes the background of the project, the problem it solves, and why a microcontroller-based solution is suitable.</i></p>
+
+<h2>1.1 Background and Problem Statement</h2>
+<p>Potted plants need water at the right time and in the right amount. In homes, rooftop gardens and small nurseries watering is usually done by hand and by guess. Plants dry out when the owner is busy or away, and over-watering damages the roots and wastes water. Plant diseases are also often noticed late, because a beginner cannot easily recognise the symptoms or decide on a treatment.</p>
+<p><b>Problem statement:</b> to build a system that measures the soil moisture of three pots, waters only the pot that is dry, and helps the user identify leaf disease from a photograph.</p>
+
+<h2>1.2 Objectives</h2>
+<ul>
+  <li>Measure the soil moisture of three pots continuously.</li>
+  <li>Move one water nozzle on a rail to the dry pot and run the pump for a fixed time.</li>
+  <li>Confirm that a pot is really under the nozzle before pumping.</li>
+  <li>Take plant photos and get an AI-based disease diagnosis in Bangla or English.</li>
+  <li>Monitor and control the system from a website over Wi-Fi.</li>
+</ul>
+
+<h2>1.3 Motivation</h2>
+<p>Automatic watering saves time and water and keeps plants healthy when nobody is at home. Using one moving nozzle for three pots needs only one pump instead of three. Early disease advice can prevent the loss of a plant.</p>
+
+<h2>1.4 Why a Microcontroller-Based Solution</h2>
+<p>The task needs analog inputs, digital inputs and outputs, accurate timing and wireless communication, but little computing power. The ESP32 provides all of these on one low-cost, low-power chip: a 12-bit ADC for the soil sensors, GPIO pins for the motors, sensors and relay, timers for stepping, UART for debugging and built-in Wi-Fi. The watering decision runs on the ESP32 itself, so plants are still watered when the computer is switched off.</p>
+</section>
+
+<!-- ============ CHAPTER 2 ============ -->
+<section class="page">
+<h1>Chapter 2 - System Design</h1>
+<p><i>This chapter presents the components, block diagram, circuit diagram, pin configuration and working principle of the system.</i></p>
+
+<h2>2.1 Components List</h2>
+<table>
+<tr><th>Component</th><th>Model</th><th>Qty</th><th>Purpose</th></tr>
+<tr><td>Main microcontroller</td><td>ESP32 DevKit, 38-pin (ESP-WROOM-32)</td><td>1</td><td>Reads sensors, drives motors and pump, serves the REST API</td></tr>
+<tr><td>Camera board</td><td>ESP32-CAM (AI-Thinker)</td><td>1</td><td>Plant photos and live view</td></tr>
+<tr><td>Stepper motor</td><td>28BYJ-48 (5 V)</td><td>2</td><td>Rail carriage and turntable</td></tr>
+<tr><td>Motor driver</td><td>ULN2003 board</td><td>2</td><td>Supplies coil current to the steppers</td></tr>
+<tr><td>Soil moisture sensor</td><td>Capacitive, analog output</td><td>3</td><td>Moisture of each pot</td></tr>
+<tr><td>Ultrasonic sensor</td><td>HC-SR04</td><td>1</td><td>Finds and verifies the pots</td></tr>
+<tr><td>IR obstacle sensor</td><td>FC-51 type</td><td>2</td><td>Home and End limit of the rail</td></tr>
+<tr><td>Relay module</td><td>1-channel, active-LOW</td><td>1</td><td>Switches the pump</td></tr>
+<tr><td>Water pump</td><td>Mini DC pump, with pipe</td><td>1</td><td>Delivers water</td></tr>
+<tr><td>Resistors</td><td>1 k&#937; and 2 k&#937;</td><td>1 each</td><td>ECHO voltage divider</td></tr>
+<tr><td>Protection parts</td><td>1N4007 diode, capacitors</td><td>as needed</td><td>Reduce pump noise and voltage drops</td></tr>
+<tr><td>Power supplies</td><td>5 V / 2 A (motors), 5 V / 1 A+ (camera), separate pump and ESP32 supplies</td><td>4</td><td>Power</td></tr>
+<tr><td>Mechanical parts</td><td>Rack rail, carriage, turntable, 3 pots, wires</td><td>1 set</td><td>Structure and connections</td></tr>
+</table>
+
+<h3>Software and tools</h3>
+<table>
+<tr><th>Software / tool</th><th>Use</th></tr>
+<tr><td>Arduino IDE with esp32 board package</td><td>Programming both boards (C/C++)</td></tr>
+<tr><td>Python with FastAPI</td><td>Server on the computer</td></tr>
+<tr><td>SQLite</td><td>History of moisture, events and scans</td></tr>
+<tr><td>HTML, CSS, JavaScript</td><td>Website</td></tr>
+<tr><td>Google Gemini API</td><td>Disease diagnosis, voice to text, follow-up questions</td></tr>
+<tr><td>Git and GitHub</td><td>Version control</td></tr>
+</table>
+
+<h2>2.2 Block Diagram</h2>
+<figure>
+<svg viewBox="0 0 680 400" width="660">
+  <defs><marker id="a" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z"/></marker></defs>
+  <text x="85" y="14" text-anchor="middle" class="h">INPUT</text>
+  <text x="340" y="14" text-anchor="middle" class="h">PROCESSING</text>
+  <text x="595" y="14" text-anchor="middle" class="h">OUTPUT</text>
+
+  <rect class="b" x="10" y="30" width="150" height="46"/><text x="85" y="50" text-anchor="middle">3 Soil sensors</text><text x="85" y="66" text-anchor="middle" class="s">analog (ADC)</text>
+  <rect class="b" x="10" y="95" width="150" height="46"/><text x="85" y="115" text-anchor="middle">HC-SR04</text><text x="85" y="131" text-anchor="middle" class="s">distance</text>
+  <rect class="b" x="10" y="160" width="150" height="46"/><text x="85" y="180" text-anchor="middle">2 IR sensors</text><text x="85" y="196" text-anchor="middle" class="s">Home / End</text>
+
+  <rect class="b" x="260" y="30" width="160" height="176"/><text x="340" y="110" text-anchor="middle" class="h">ESP32 DevKit</text><text x="340" y="128" text-anchor="middle" class="s">main controller</text>
+
+  <rect class="b" x="520" y="30" width="150" height="46"/><text x="595" y="50" text-anchor="middle">ULN2003 + Stepper 1</text><text x="595" y="66" text-anchor="middle" class="s">rail carriage</text>
+  <rect class="b" x="520" y="95" width="150" height="46"/><text x="595" y="115" text-anchor="middle">ULN2003 + Stepper 2</text><text x="595" y="131" text-anchor="middle" class="s">turntable</text>
+  <rect class="b" x="520" y="160" width="150" height="46"/><text x="595" y="180" text-anchor="middle">Relay + Pump</text><text x="595" y="196" text-anchor="middle" class="s">watering</text>
+
+  <path class="w" marker-end="url(#a)" d="M160,53 H258"/><path class="w" marker-end="url(#a)" d="M160,118 H258"/><path class="w" marker-end="url(#a)" d="M160,183 H258"/>
+  <path class="w" marker-end="url(#a)" d="M420,53 H518"/><path class="w" marker-end="url(#a)" d="M420,118 H518"/><path class="w" marker-end="url(#a)" d="M420,183 H518"/>
+
+  <rect class="b" x="10" y="320" width="150" height="50"/><text x="85" y="342" text-anchor="middle">ESP32-CAM</text><text x="85" y="358" text-anchor="middle" class="s">photos</text>
+  <rect class="b" x="260" y="320" width="160" height="50"/><text x="340" y="342" text-anchor="middle">Python server (PC)</text><text x="340" y="358" text-anchor="middle" class="s">FastAPI + SQLite</text>
+  <rect class="b" x="520" y="260" width="150" height="46"/><text x="595" y="288" text-anchor="middle">Website (user)</text>
+  <rect class="b" x="520" y="340" width="150" height="46"/><text x="595" y="368" text-anchor="middle">Gemini AI (internet)</text>
+
+  <path class="w" marker-start="url(#a)" marker-end="url(#a)" d="M340,208 V318"/><text x="350" y="266" class="s">Wi-Fi (REST API)</text>
+  <path class="w" marker-end="url(#a)" d="M160,345 H258"/><text x="210" y="337" text-anchor="middle" class="s">Wi-Fi</text>
+  <path class="w" marker-start="url(#a)" marker-end="url(#a)" d="M420,332 L518,290"/>
+  <path class="w" marker-start="url(#a)" marker-end="url(#a)" d="M420,358 L518,363"/>
+</svg>
+<figcaption>Figure 2.1: Block diagram</figcaption>
+</figure>
+<h3>Explanation of the blocks</h3>
+<ul>
+  <li><b>Soil sensors</b> give an analog voltage that changes with the moisture of the soil.</li>
+  <li><b>HC-SR04</b> is mounted on the carriage, looks down and measures distance to detect a pot.</li>
+  <li><b>IR sensors</b> mark both ends of the rail; the Home sensor sets position zero.</li>
+  <li><b>ESP32</b> processes the inputs, decides which pot needs water and controls the outputs.</li>
+  <li><b>Stepper 1</b> moves the nozzle along the rail; <b>Stepper 2</b> rotates the plant for the camera.</li>
+  <li><b>Relay and pump</b> deliver water. The relay isolates the pump supply from the ESP32.</li>
+  <li><b>ESP32-CAM, server, website and AI</b> capture photos, store history, show status and diagnose disease. The two ESP32 boards are not wired together.</li>
+</ul>
+
+<h2>2.3 Circuit Diagram</h2>
+<figure>
+<svg viewBox="0 0 700 700" width="650">
+  <rect class="b" x="270" y="30" width="160" height="540"/>
+  <text x="350" y="300" text-anchor="middle" class="h">ESP32 DevKit</text><text x="350" y="318" text-anchor="middle" class="s">38-pin</text>
+
+  <!-- left: inputs -->
+  <rect class="b" x="20" y="40" width="130" height="40"/><text x="85" y="58" text-anchor="middle">Soil sensor 1</text><text x="85" y="73" text-anchor="middle" class="s">VCC 3V3, GND</text>
+  <rect class="b" x="20" y="95" width="130" height="40"/><text x="85" y="113" text-anchor="middle">Soil sensor 2</text><text x="85" y="128" text-anchor="middle" class="s">VCC 3V3, GND</text>
+  <rect class="b" x="20" y="150" width="130" height="40"/><text x="85" y="168" text-anchor="middle">Soil sensor 3</text><text x="85" y="183" text-anchor="middle" class="s">VCC 3V3, GND</text>
+  <path class="w" d="M150,60 H270"/><text x="200" y="55" class="s">AOUT</text><text x="276" y="64">G32</text>
+  <path class="w" d="M150,115 H270"/><text x="200" y="110" class="s">AOUT</text><text x="276" y="119">G33</text>
+  <path class="w" d="M150,170 H270"/><text x="200" y="165" class="s">AOUT</text><text x="276" y="174">G34</text>
+
+  <rect class="b" x="20" y="215" width="130" height="40"/><text x="85" y="233" text-anchor="middle">IR 1 (Home)</text><text x="85" y="248" text-anchor="middle" class="s">VCC 3V3, GND</text>
+  <rect class="b" x="20" y="270" width="130" height="40"/><text x="85" y="288" text-anchor="middle">IR 2 (End)</text><text x="85" y="303" text-anchor="middle" class="s">VCC 3V3, GND</text>
+  <path class="w" d="M150,235 H270"/><text x="200" y="230" class="s">OUT</text><text x="276" y="239">G4</text>
+  <path class="w" d="M150,290 H270"/><text x="200" y="285" class="s">OUT</text><text x="276" y="294">G23</text>
+
+  <rect class="b" x="20" y="360" width="100" height="110"/><text x="70" y="410" text-anchor="middle">HC-SR04</text><text x="70" y="427" text-anchor="middle" class="s">VCC 5V, GND</text>
+  <path class="w" d="M120,375 H270"/><text x="125" y="370" class="s">TRIG</text><text x="276" y="379">G25</text>
+  <path class="w" d="M120,440 H160"/><text x="123" y="434" class="s">ECHO</text>
+  <rect class="b" x="160" y="432" width="42" height="16"/><text x="181" y="426" text-anchor="middle" class="s">1 k&#937;</text>
+  <path class="w" d="M202,440 H270"/><circle cx="235" cy="440" r="3"/><text x="276" y="444">G35</text>
+  <path class="w" d="M235,440 V470"/><rect class="b" x="227" y="470" width="16" height="42"/><text x="219" y="495" text-anchor="end" class="s">2 k&#937;</text>
+  <path class="w" d="M235,512 V530 M220,530 H250 M226,536 H244 M231,542 H239"/><text x="254" y="534" class="s">GND</text>
+
+  <!-- right: outputs -->
+  <rect class="b" x="540" y="40" width="140" height="115"/><text x="610" y="85" text-anchor="middle">ULN2003 #1</text><text x="610" y="102" text-anchor="middle" class="s">+ Rail stepper</text><text x="610" y="118" text-anchor="middle" class="s">ext. 5V 2A, GND</text>
+  <path class="w" d="M430,60 H540 M430,85 H540 M430,110 H540 M430,135 H540"/>
+  <text x="424" y="64" text-anchor="end">G18</text><text x="424" y="89" text-anchor="end">G19</text><text x="424" y="114" text-anchor="end">G21</text><text x="424" y="139" text-anchor="end">G22</text>
+  <text x="535" y="56" text-anchor="end" class="s">IN1</text><text x="535" y="81" text-anchor="end" class="s">IN2</text><text x="535" y="106" text-anchor="end" class="s">IN3</text><text x="535" y="131" text-anchor="end" class="s">IN4</text>
+
+  <rect class="b" x="540" y="190" width="140" height="115"/><text x="610" y="235" text-anchor="middle">ULN2003 #2</text><text x="610" y="252" text-anchor="middle" class="s">+ Turntable stepper</text><text x="610" y="268" text-anchor="middle" class="s">ext. 5V 2A, GND</text>
+  <path class="w" d="M430,210 H540 M430,235 H540 M430,260 H540 M430,285 H540"/>
+  <text x="424" y="214" text-anchor="end">G13</text><text x="424" y="239" text-anchor="end">G12</text><text x="424" y="264" text-anchor="end">G14</text><text x="424" y="289" text-anchor="end">G27</text>
+  <text x="535" y="206" text-anchor="end" class="s">IN1</text><text x="535" y="231" text-anchor="end" class="s">IN2</text><text x="535" y="256" text-anchor="end" class="s">IN3</text><text x="535" y="281" text-anchor="end" class="s">IN4</text>
+
+  <rect class="b" x="540" y="360" width="140" height="75"/><text x="610" y="388" text-anchor="middle">Relay module</text><text x="610" y="405" text-anchor="middle" class="s">VCC 3V3, GND</text><text x="610" y="425" text-anchor="middle" class="s">COM &#160;&#160;&#160;&#160;&#160;&#160; NO</text>
+  <path class="w" d="M430,380 H540"/><text x="424" y="384" text-anchor="end">G26</text><text x="535" y="376" text-anchor="end" class="s">IN</text>
+
+  <rect class="b" x="460" y="510" width="100" height="44"/><text x="510" y="530" text-anchor="middle">Pump supply</text><text x="510" y="546" text-anchor="middle" class="s">+ &#160;&#160;&#160;&#160; &#8722;</text>
+  <rect class="b" x="610" y="510" width="80" height="44"/><text x="650" y="530" text-anchor="middle">Pump</text><text x="650" y="546" text-anchor="middle" class="s">&#8722; &#160;&#160;&#160;&#160; +</text>
+  <path class="w" d="M490,510 V470 H580 V435"/><text x="486" y="465" class="s">supply + to COM</text>
+  <path class="w" d="M640,435 V490 H670 V510"/><text x="646" y="468" class="s">to +</text>
+  <path class="w" d="M535,554 V585 H630 V554"/><text x="582" y="600" text-anchor="middle" class="s">supply &#8722; to pump &#8722;</text>
+
+  <text x="20" y="630" class="s">Common ground: ESP32 GND, motor supply GND, sensor GND and relay GND are joined.</text>
+  <text x="20" y="648" class="s">The pump supply GND is NOT joined to the ESP32 (isolated by the relay contacts).</text>
+  <text x="20" y="666" class="s">ECHO divider output = 5 V x 2k / (1k + 2k) = 3.33 V (safe for the ESP32).</text>
+  <text x="20" y="684" class="s">ESP32-CAM has its own 5 V supply and no wire to the main ESP32.</text>
+</svg>
+<figcaption>Figure 2.2: Circuit diagram (draw this by hand)</figcaption>
+</figure>
+
+<h2>2.4 Pin Configuration</h2>
+<table>
+<tr><th>Component</th><th>Component pin</th><th>ESP32 pin</th><th>Type</th></tr>
+<tr><td rowspan="4">ULN2003 #1 (rail)</td><td>IN1</td><td>GPIO18</td><td>Digital output</td></tr>
+<tr><td>IN2</td><td>GPIO19</td><td>Digital output</td></tr>
+<tr><td>IN3</td><td>GPIO21</td><td>Digital output</td></tr>
+<tr><td>IN4</td><td>GPIO22</td><td>Digital output</td></tr>
+<tr><td rowspan="4">ULN2003 #2 (turntable)</td><td>IN1</td><td>GPIO13</td><td>Digital output</td></tr>
+<tr><td>IN2</td><td>GPIO12</td><td>Digital output</td></tr>
+<tr><td>IN3</td><td>GPIO14</td><td>Digital output</td></tr>
+<tr><td>IN4</td><td>GPIO27</td><td>Digital output</td></tr>
+<tr><td>Soil sensor 1 / 2 / 3</td><td>AOUT</td><td>GPIO32 / 33 / 34</td><td>Analog input (ADC1)</td></tr>
+<tr><td rowspan="2">HC-SR04</td><td>TRIG</td><td>GPIO25</td><td>Digital output</td></tr>
+<tr><td>ECHO (through divider)</td><td>GPIO35</td><td>Digital input</td></tr>
+<tr><td>IR 1 (Home)</td><td>OUT</td><td>GPIO4</td><td>Input with pull-up</td></tr>
+<tr><td>IR 2 (End)</td><td>OUT</td><td>GPIO23</td><td>Input with pull-up</td></tr>
+<tr><td>Relay module</td><td>IN</td><td>GPIO26</td><td>Digital output</td></tr>
+</table>
+<p>ADC1 pins are used for the soil sensors because ADC2 cannot be read while Wi-Fi is on. GPIO12 is a boot strapping pin, so its wire is removed if the board fails to upload.</p>
+
+<h2>2.5 Working Principle</h2>
+<ol>
+  <li>At power-up the ESP32 turns the pump off, configures the pins, loads saved settings, connects to Wi-Fi and moves the carriage Home.</li>
+  <li><b>Calibration (once):</b> the carriage travels from Home to End while the ultrasonic sensor measures the distance every 40 steps. The three pot positions are found from the changes in distance and saved in flash memory.</li>
+  <li>With auto watering on, the soil is checked every 30 minutes.</li>
+  <li>A pot is selected if its moisture is 35% or less, its sensor reading is valid, 15 minutes have passed since its last watering and it was watered fewer than 6 times that day.</li>
+  <li>The carriage first goes Home to reset the position, then moves to the selected pot.</li>
+  <li>The ultrasonic sensor confirms that the pot is present. If it is not, the system goes Home and tries once more, then reports an error without pumping.</li>
+  <li>The pump runs for 2 seconds (default, maximum 10 seconds) and the carriage returns Home.</li>
+  <li>For disease detection the turntable turns the plant, the ESP32-CAM takes photos from four sides and the server sends them to the AI, which returns the disease, treatment and care advice.</li>
+</ol>
+
+<h3>Flowchart</h3>
+<figure>
+<svg viewBox="0 0 560 770" width="470">
+  <defs><marker id="c" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z"/></marker></defs>
+  <rect class="b" x="170" y="5" width="160" height="34" rx="17"/><text x="250" y="27" text-anchor="middle">Start</text>
+  <rect class="b" x="140" y="60" width="220" height="44"/><text x="250" y="79" text-anchor="middle">Initialise pins, ADC, timer, Wi-Fi</text><text x="250" y="95" text-anchor="middle">Pump OFF, go Home</text>
+  <rect class="b" x="140" y="126" width="220" height="34"/><text x="250" y="148" text-anchor="middle">Read soil sensors</text>
+  <path class="b" d="M250,182 L370,220 L250,258 L130,220 Z"/><text x="250" y="217" text-anchor="middle">30 min passed and</text><text x="250" y="233" text-anchor="middle">auto mode on?</text>
+  <path class="b" d="M250,282 L370,320 L250,358 L130,320 Z"/><text x="250" y="317" text-anchor="middle">Any pot dry and</text><text x="250" y="333" text-anchor="middle">allowed?</text>
+  <rect class="b" x="140" y="384" width="220" height="44"/><text x="250" y="403" text-anchor="middle">Go Home, then move</text><text x="250" y="419" text-anchor="middle">to the dry pot</text>
+  <path class="b" d="M250,452 L370,490 L250,528 L130,490 Z"/><text x="250" y="494" text-anchor="middle">Pot detected?</text>
+  <rect class="b" x="395" y="468" width="150" height="44"/><text x="470" y="487" text-anchor="middle">Retry once, then</text><text x="470" y="503" text-anchor="middle">report error</text>
+  <rect class="b" x="140" y="556" width="220" height="34"/><text x="250" y="578" text-anchor="middle">Pump ON for set time, then OFF</text>
+  <path class="b" d="M250,614 L370,652 L250,690 L130,652 Z"/><text x="250" y="656" text-anchor="middle">Another dry pot?</text>
+  <rect class="b" x="140" y="720" width="220" height="34"/><text x="250" y="742" text-anchor="middle">Return Home</text>
+
+  <path class="w" marker-end="url(#c)" d="M250,39 V58"/>
+  <path class="w" marker-end="url(#c)" d="M250,104 V124"/>
+  <path class="w" marker-end="url(#c)" d="M250,160 V180"/>
+  <path class="w" marker-end="url(#c)" d="M250,258 V280"/><text x="258" y="274">Yes</text>
+  <path class="w" marker-end="url(#c)" d="M250,358 V382"/><text x="258" y="373">Yes</text>
+  <path class="w" marker-end="url(#c)" d="M250,428 V450"/>
+  <path class="w" marker-end="url(#c)" d="M250,528 V554"/><text x="258" y="546">Yes</text>
+  <path class="w" marker-end="url(#c)" d="M370,490 H393"/><text x="371" y="483">No</text>
+  <path class="w" marker-end="url(#c)" d="M250,590 V612"/>
+  <path class="w" marker-end="url(#c)" d="M250,690 V718"/><text x="258" y="708">No</text>
+  <path class="w" marker-end="url(#c)" d="M130,652 H100 V406 H138"/><text x="104" y="645">Yes</text>
+  <!-- loops back to reading the sensors -->
+  <path class="w" marker-end="url(#c)" d="M130,220 H60 V143 H138"/><text x="105" y="213">No</text>
+  <path class="w" d="M130,320 H60 V220"/><text x="105" y="313">No</text>
+  <path class="w" d="M140,737 H30 V143 H60"/>
+  <path class="w" d="M470,512 V737 H360" marker-end="url(#c)"/>
+</svg>
+<figcaption>Figure 2.3: Flowchart of automatic watering (draw this by hand)</figcaption>
+</figure>
+</section>
+
+<!-- ============ CHAPTER 3 ============ -->
+<section class="page">
+<h1>Chapter 3 - Implementation and Results</h1>
+<p><i>This chapter explains how the hardware was built, the important parts of the program and the results obtained.</i></p>
+
+<h2>3.1 Hardware Implementation</h2>
+<ul>
+  <li>A rack rail was made for the carriage, which is driven by the first stepper motor. The carriage carries the water nozzle and the ultrasonic sensor facing downwards.</li>
+  <li>Three pots were placed along the rail, each with a capacitive soil sensor inserted up to its marked line.</li>
+  <li>One IR sensor was fixed at each end of the rail, and a white flag (2-3 cm) on the carriage triggers them.</li>
+  <li>The second stepper motor drives the turntable under the plant that the camera looks at.</li>
+  <li>The motor drivers use a separate 5 V supply with a common ground to the ESP32.</li>
+  <li>The pump is connected through the COM and NO terminals of the relay on its own supply, so it is off by default and its start-up current does not reset the ESP32.</li>
+  <li>A 1 k&#937; / 2 k&#937; divider reduces the 5 V ECHO signal to about 3.3 V.</li>
+  <li>The relay module VCC is connected to 3V3, because with 5 V the ESP32's 3.3 V signal could not switch the relay off.</li>
+</ul>
+
+<h2>3.2 Software Implementation</h2>
+<p>The main program runs small non-blocking service functions one after another, so that sensing, moving and web requests happen without waiting for each other.</p>
+
+<h3>(a) Port configuration (GPIO)</h3>
+<pre>pinMode(PIN_US_TRIG, OUTPUT);
+pinMode(PIN_US_ECHO, INPUT);
+pinMode(PIN_IR_HOME, INPUT_PULLUP);
+pinMode(PIN_IR_END,  INPUT_PULLUP);</pre>
+<p>The internal pull-up keeps an IR input HIGH until the sensor pulls it LOW.</p>
+
+<h3>(b) ADC - soil moisture</h3>
+<pre>analogReadResolution(12);                  // 0 to 4095
+analogSetPinAttenuation(pin, ADC_11db);    // range up to about 3.3 V
+
+int raw = analogRead(SOIL_PINS[i]);        // every 20 ms
+soilEma[i] += 0.04f * (raw - soilEma[i]);  // smoothing filter
+
+percent = (dry - value) * 100 / (dry - wet);</pre>
+<p>A dry sensor gives a higher value than a wet one. Default calibration is 2900 in air and 1300 in water. For example, a reading of 2100 means (2900 - 2100) x 100 / 1600 = 50%.</p>
+
+<h3>(c) Ultrasonic distance measurement</h3>
+<pre>digitalWrite(PIN_US_TRIG, HIGH);
+delayMicroseconds(10);                     // 10 us trigger pulse
+digitalWrite(PIN_US_TRIG, LOW);
+unsigned long us = pulseIn(PIN_US_ECHO, HIGH, US_TIMEOUT_US);
+float cm = us * 0.01715f;                  // speed of sound / 2</pre>
+
+<h3>(d) Timer - stepper motor and IR capture</h3>
+<pre>args.callback = &amp;stepTimerCb;              // called by the timer
+esp_timer_create(&amp;args, &amp;timer);
+esp_timer_start_periodic(timer, 250);      // every 250 us</pre>
+<p>The timer callback steps both motors and checks the IR sensors. A signal that stays active for 4 ticks (1 ms) is latched, so a narrow flag is not missed while the main loop is busy. This uses a periodic timer; external pin interrupts are not used.</p>
+
+<h3>(e) Half-step sequence of the 28BYJ-48</h3>
+<pre>static const uint8_t SEQ[8] =
+  {0b0001, 0b0011, 0b0010, 0b0110, 0b0100, 0b1100, 0b1000, 0b1001};
+uint8_t m = SEQ[pos &amp; 7];
+for (int i = 0; i &lt; 4; i++) digitalWrite(pins[i], (m &gt;&gt; i) &amp; 1);</pre>
+<p>Half-stepping gives 4096 steps for one revolution. The speed is increased and decreased gradually so that the motor does not stall. PWM is not used for these motors.</p>
+
+<h3>(f) Relay and pump control</h3>
+<pre>if (ms &gt; PUMP_MAX_S * 1000UL) ms = PUMP_MAX_S * 1000UL;  // safety limit
+pumpOffAt = millis() + ms;
+pumpSet(true);          // active-LOW relay: pin LOW = pump ON
+...
+if (pumpOn &amp;&amp; (int32_t)(millis() - pumpOffAt) &gt;= 0) pumpSet(false);</pre>
+
+<h3>(g) Watering decision</h3>
+<pre>if (!cfg.potEnabled[i] || !soilOk(i) || potPending[i]) continue;
+if (soilPct(i) &gt; cfg.dryPct[i]) continue;               // wet enough
+if (everWatered[i] &amp;&amp; millis() - lastWaterMs[i] &lt; soakMs) continue;
+if (waterCountToday[i] &gt;= MAX_WATER_PER_DAY) continue;
+enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
+
+<h3>(h) Communication</h3>
+<ul>
+  <li><b>UART:</b> <code>Serial.begin(115200)</code> sends debugging messages and the IP address to the computer.</li>
+  <li><b>Wi-Fi:</b> the ESP32 runs a web server on port 80 with REST commands such as <code>/api/status</code>, <code>/api/water</code> and <code>/api/calibrate</code>; commands that change something need an API key.</li>
+  <li><b>I2C / SPI / assembly:</b> not used directly in the main controller program.</li>
+</ul>
+
+<h2>3.3 Results</h2>
+<p><b>Table 3.1: Expected behaviour (normal and edge cases)</b></p>
+<table>
+<tr><th>Case</th><th>Expected behaviour</th></tr>
+<tr><td>Normal: a pot is below 35% moisture</td><td>Carriage moves to that pot, pumps 2 s, returns Home</td></tr>
+<tr><td>Normal: all pots are wet</td><td>No movement, pump stays off</td></tr>
+<tr><td>Edge: pot removed from its place</td><td>Pump does not run; error is reported</td></tr>
+<tr><td>Edge: soil sensor disconnected or reading invalid</td><td>That pot is skipped if the value is out of the valid range</td></tr>
+<tr><td>Edge: carriage pushed by hand (after automatic calibration)</td><td>System detects it and returns Home</td></tr>
+<tr><td>Edge: computer switched off</td><td>Watering continues on the ESP32</td></tr>
+</table>
+
+<p><b>Table 3.2: Testing status</b></p>
+<table>
+<tr><th>Part</th><th>Status</th><th style="width:30%">My observation</th></tr>
+<tr><td>Motor direction, IR sensors, ultrasonic wiring</td><td>Tested on the hardware</td><td></td></tr>
+<tr><td>Relay and pump</td><td>Tested on the hardware</td><td></td></tr>
+<tr><td>Camera photo, controller to server connection</td><td>Tested on the hardware</td><td></td></tr>
+<tr><td>AI diagnosis, Bangla voice to text</td><td>Tested with real Gemini requests on the server</td><td></td></tr>
+<tr><td>Website</td><td>Tested in a browser with the simulator</td><td></td></tr>
+<tr><td>New homing, position guard, new calibration method</td><td>Tested in simulation; hardware test pending</td><td></td></tr>
+<tr><td>Wi-Fi setup from website, fast camera preview</td><td>Compiled and simulated; board test pending</td><td></td></tr>
+</table>
+</section>
+
+<!-- ============ CHAPTER 4 ============ -->
+<section class="page">
+<h1>Chapter 4 - Conclusion</h1>
+<p><i>This chapter summarises the project and states its limitations, future work and my contribution.</i></p>
+
+<h2>4.1 Summary</h2>
+<p>An ESP32-based system was built that measures the soil moisture of three pots, moves a single nozzle to the dry pot and waters it with safety checks. An ESP32-CAM and an AI service help to identify plant disease, and a website allows monitoring and control. The project applies GPIO, ADC, timers, stepper motor control, sensor interfacing, UART and Wi-Fi communication.</p>
+
+<h2>4.2 Limitations</h2>
+<ul>
+  <li>The stepper motor has no encoder, so position can be lost if steps are missed.</li>
+  <li>The rail is designed for only three pots.</li>
+  <li>The ultrasonic reading can be disturbed by leaves.</li>
+  <li>Disease detection needs an internet connection and has a limited number of free requests; its answer is advice, not a laboratory test.</li>
+  <li>The website needs the computer running the server, and it has no user login.</li>
+  <li>There is no water level sensor in the tank.</li>
+  <li>Some newer features are not yet verified on the hardware.</li>
+</ul>
+
+<h2>4.3 Future Work</h2>
+<ul>
+  <li>Add a water level sensor to stop the pump when the tank is empty.</li>
+  <li>Add temperature and humidity sensors.</li>
+  <li>Add a user login and a cloud server or mobile app for remote access.</li>
+  <li>Run a small disease detection model locally, without internet.</li>
+  <li>Support more pots with a longer rail, and use solar power.</li>
+</ul>
+
+<h2>4.4 My Contribution</h2>
+<p class="bn">(প্রত্যেকে নিজে যা করেছেন শুধু তা-ই লিখুন। নিচের তালিকা থেকে বেছে নিতে পারেন।)</p>
+<p>In this project I worked on: <i>circuit wiring and power / mechanical rail and turntable / ESP32 firmware / sensor calibration / camera / server and website / AI integration / testing / video and documentation.</i></p>
+<p style="line-height:2.3">
+<span class="fill" style="width:100%"></span><br><span class="fill" style="width:100%"></span><br>
+<span class="fill" style="width:100%"></span><br><span class="fill" style="width:100%"></span></p>
+</section>
+
+</body>
+</html>
