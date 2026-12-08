@@ -385,7 +385,7 @@ static bool startCamera() {
   config.pin_sccb_scl = SIOC_GPIO_NUM;
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
-  config.xclk_freq_hz = 20000000;
+  config.xclk_freq_hz = 10000000;  // 10 MHz instead of 20: slower, but more tolerant if frame capture fails
   config.pixel_format = PIXFORMAT_JPEG;
   config.frame_size = NORMAL_SIZE;
   config.jpeg_quality = 12;  // 0-63, lower = better quality
