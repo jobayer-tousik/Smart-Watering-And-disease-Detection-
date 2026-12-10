@@ -2,6 +2,7 @@
 
 Run from the repo root:   python -m server
 """
+import datetime
 import json
 import logging
 import mimetypes
@@ -18,12 +19,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import ai, config, usage
+from . import alerts as alerts_mod
 from .db import DB
 from .devices import Camera, CameraFeed, Device, DeviceError, MockCamera, MockDevice
 
 log = logging.getLogger("plantrail")
 
 db = DB()
+ALERTS = alerts_mod.Alerts(db)
+mimetypes.add_type("application/manifest+json", ".webmanifest")   # installable web app
 ai.tracker = usage.AIUsage(db)   # counts AI requests against the free-tier budget
 THUMB_DIR = config.DATA_DIR / ("thumbs_demo" if config.MOCK else "thumbs")
 device: Any = MockDevice() if config.MOCK else Device(config.ESP32_URL, config.ESP32_API_KEY)
@@ -39,6 +43,16 @@ ALLOWED_IMAGES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 STATE: dict[str, Any] = {"device": None, "online": False, "fails": 0, "ts": 0.0, "cam_online": None,
                          "last_event": None}
 scan_lock = threading.Lock()
+POLL_WAKE = threading.Event()   # set after a command so the poller switches to the fast rate at once
+POLL_IDLE_S, POLL_BUSY_S = 2.0, 0.5
+
+
+def device_busy(st: dict[str, Any] | None) -> bool:
+    """True while something moves: the website then needs fresh positions for a smooth animation."""
+    if not st:
+        return False
+    tt = st.get("turntable") or {}
+    return st.get("state") in ("homing", "moving", "calibrating", "watering") or bool(st.get("pump")) or bool(tt.get("busy"))
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +71,7 @@ def ingest_events(st: dict[str, Any]) -> None:
     for e in data.get("events", []):
         ts = int(now - max(0, uptime - e["t"]))
         db.add_event(ts, e["type"], e["pot"], e["secs"], e["moisture"], e.get("msg", ""))
+        ALERTS.on_event(e)
     STATE["last_event"] = data.get("last_id", last_id)
 
 
@@ -85,7 +100,12 @@ def run_diagnosis(photos: list[tuple[bytes, str, str]], source: str, pot: Option
     meta = {"images": names, "mimes": [m for _, m, _ in photos], "labels": [lb for _, _, lb in photos],
             "note": note.strip(), "lang": lang}
     scan_id = db.add_scan(source, pot, names[0], photos[0][1], result, demo, meta)
-    return db.scan_dict(scan_id) or {}
+    scan = db.scan_dict(scan_id) or {}
+    try:
+        ALERTS.on_scan(scan)
+    except Exception as e:  # noqa: BLE001 - an alert problem must never lose the diagnosis
+        log.warning("disease alert failed: %s", e)
+    return scan
 
 
 # The plant on the turntable is looked at from four sides while the turntable does
@@ -173,6 +193,7 @@ def poll_loop() -> None:
             st = device.status()
             STATE.update(device=st, online=True, fails=0, ts=time.time())
             ingest_events(st)
+            ALERTS.check_status(st, True)
             if time.time() - last_log >= 60:
                 db.log_moisture([p["moisture"] for p in st.get("pots", [])])
                 last_log = time.time()
@@ -180,6 +201,7 @@ def poll_loop() -> None:
             STATE["fails"] += 1
             if STATE["fails"] >= 3:
                 STATE["online"] = False
+                ALERTS.check_status(None, False)
             log.debug("poll failed: %s", e)
 
         if config.AUTO_SCAN_HOURS > 0 and time.time() - last_auto >= config.AUTO_SCAN_HOURS * 3600:
@@ -190,7 +212,8 @@ def poll_loop() -> None:
                     run_diagnosis([(img, mime.split(";")[0], "automatic photo")], "auto", None)
             except Exception as e:  # noqa: BLE001
                 log.warning("automatic scan failed: %s", e)
-        time.sleep(2.0)
+        POLL_WAKE.wait(POLL_BUSY_S if device_busy(STATE["device"]) else POLL_IDLE_S)
+        POLL_WAKE.clear()
 
 
 @asynccontextmanager
@@ -232,6 +255,7 @@ def api_status():
     return {
         "online": STATE["online"],
         "age_s": round(time.time() - STATE["ts"], 1) if STATE["ts"] else None,
+        "sample_ts": STATE["ts"] or None,   # when the device reading was taken (lets the page animate between readings)
         "device": STATE["device"],
         "cam": {"online": STATE["cam_online"], "stream_url": None if config.MOCK else config.CAM_STREAM_URL},
         "ai": {"enabled": ai.has_key(), "provider": ai.provider(), "model": ai.model_name(), "demo": not ai.has_key(),
@@ -239,6 +263,7 @@ def api_status():
         "mock": config.MOCK,
         "auto_scan_hours": config.AUTO_SCAN_HOURS,
         "server_time": int(time.time()),
+        "alerts": dict(zip(("unread", "last_id"), db.alert_counts())),
     }
 
 
@@ -251,6 +276,7 @@ def api_device(action: str, params: dict[str, Any] | None = None):
         STATE.update(device=device.status(), online=True, fails=0, ts=time.time())
     except DeviceError:
         pass
+    POLL_WAKE.set()
     return reply
 
 
@@ -397,6 +423,14 @@ def _thumb(path: Path, width: int) -> Path:
         return path
 
 
+@app.get("/api/scans/{scan_id}")
+def api_scan_one(scan_id: int):
+    scan = db.scan_dict(scan_id)
+    if not scan:
+        raise HTTPException(404, "Scan not found")
+    return scan
+
+
 @app.get("/api/scans/{scan_id}/image")
 def api_scan_image(scan_id: int, i: int = 0, w: int = 0):
     row = db.get_scan(scan_id)
@@ -508,8 +542,63 @@ def api_moisture(hours: float = 24):
 
 
 @app.get("/api/history/events")
-def api_events(limit: int = 60):
-    return {"events": db.list_events(max(1, min(limit, 300)))}
+def api_events(limit: int = 60, hours: float = 0):
+    since = int(time.time() - min(hours, 24 * 30) * 3600) if hours > 0 else 0
+    return {"events": db.list_events(max(1, min(limit, 500)), since)}
+
+
+@app.get("/api/history/summary")
+def api_history_summary(days: int = 7):
+    """Water used per pot per day, and the health of every scan (for the plant health timeline)."""
+    days = max(1, min(days, 60))
+    today = datetime.date.today()
+    first = today - datetime.timedelta(days=days - 1)
+    since = int(time.mktime(first.timetuple()))
+    per_day = {first + datetime.timedelta(days=i): [[0, 0] for _ in range(3)] for i in range(days)}
+    for e in db.water_events(since):
+        day = datetime.date.fromtimestamp(e["ts"])
+        if day in per_day and 1 <= (e["pot"] or 0) <= 3:
+            cell = per_day[day][e["pot"] - 1]
+            cell[0] += int(e["secs"] or 0)
+            cell[1] += 1
+    ml = config.PUMP_ML_PER_SEC
+    return {
+        "ml_per_sec": ml,
+        "days": [{"date": d.isoformat(),
+                  "pots": [{"secs": s, "count": n, "ml": round(s * ml) if ml else None} for s, n in cells]}
+                 for d, cells in per_day.items()],
+        "timeline": db.scan_timeline(since),
+    }
+
+
+# ---- alerts (bell on the website, browser notifications, optional Telegram / e-mail) ----
+@app.get("/api/alerts")
+def api_alerts(limit: int = 30, after: int = 0):
+    unread, last = db.alert_counts()
+    return {"alerts": db.list_alerts(max(1, min(limit, 100)), max(0, after)), "unread": unread, "last_id": last,
+            "channels": alerts_mod.channels()}
+
+
+class ReadBody(BaseModel):
+    upto: Optional[int] = None
+
+
+@app.post("/api/alerts/read")
+def api_alerts_read(body: ReadBody):
+    db.mark_alerts_read(body.upto)
+    return {"ok": True}
+
+
+@app.delete("/api/alerts")
+def api_alerts_clear():
+    return {"ok": True, "deleted": db.clear_alerts()}
+
+
+@app.post("/api/alerts/test")
+def api_alerts_test():
+    """A test alert: shows up on the website and goes to Telegram / e-mail if they are set up."""
+    alert = db.add_alert("test", 0, "Test alert", "If you can read this, PlantRail alerts reach you.")
+    return {"ok": True, "alert": alert, "sent": alerts_mod.deliver(alert), "channels": alerts_mod.channels()}
 
 
 # website (must be mounted last so it does not shadow /api)

@@ -35,9 +35,25 @@ PORT = int(env("PORT", "8000") or 8000)
 MOCK = env("MOCK_DEVICE", "0") == "1"
 
 WEB_DIR = ROOT / "web"
-DATA_DIR = ROOT / "data"
+DATA_DIR = Path(env("DATA_DIR")) if env("DATA_DIR") else ROOT / "data"   # the tests point this at a temp folder
 # the simulator keeps its own history, so demo data never mixes with real readings
 SCANS_DIR = DATA_DIR / ("scans_demo" if MOCK else "scans")
 DB_PATH = DATA_DIR / ("demo.db" if MOCK else "plantrail.db")
+
+# Water use: pump flow in millilitres per second (measure it: run "Pump 5 s" into a measuring cup, divide by 5).
+# 0 = unknown, the website then shows pump seconds only.
+PUMP_ML_PER_SEC = float(env("PUMP_ML_PER_SEC", "0") or 0)
+
+# Alerts (dry pot, failed watering, disease found, controller offline). Always shown on the website;
+# also sent to Telegram and/or e-mail when these are filled in.
+ALERT_DRY_MINUTES = float(env("ALERT_DRY_MINUTES", "30") or 30)  # with Auto watering on: alert if still dry after this
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID")
+SMTP_HOST = env("SMTP_HOST")
+SMTP_PORT = int(env("SMTP_PORT", "587") or 587)
+SMTP_USER = env("SMTP_USER")
+SMTP_PASSWORD = env("SMTP_PASSWORD")
+ALERT_EMAIL_FROM = env("ALERT_EMAIL_FROM") or SMTP_USER
+ALERT_EMAIL_TO = env("ALERT_EMAIL_TO")
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # Claude's per-image limit

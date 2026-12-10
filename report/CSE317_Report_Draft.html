@@ -46,6 +46,7 @@
 <ul>
   <li>গ্রুপের প্রত্যেকে <b>আলাদা করে</b> লিখবে। বাক্যগুলো নিজের ভাষায় লিখুন এবং বুঝে লিখুন, কারণ viva-তে সবাইকে পুরো প্রজেক্ট ব্যাখ্যা করতে হবে।</li>
   <li><b>Circuit diagram</b> ও <b>flowchart</b> হাতে আঁকতে হবে। এখানের ছবি দেখে আঁকুন, প্রতিটি connection-এ label দিন।</li>
+  <li><b>Website-এর screenshot (Figure 3.1-3.4)</b> শুধু reference-এর জন্য। Printed ছবি লাগানো চলবে কিনা course teacher-কে জিজ্ঞেস করে নিন; না চললে প্রতিটির একটি ছোট হাতে আঁকা sketch দিন (box দিয়ে layout) আর নিচের caption লিখুন। Video-র demo অংশে আসল website দেখান।</li>
   <li>ফাঁকা ঘর (নাম, ID, section, group, teacher, তারিখ, নিজের contribution) নিজে পূরণ করবেন।</li>
   <li><b>জমা দেওয়ার আগে নিজের hardware-এর সাথে মিলিয়ে নিন:</b> component-এর model/rating, supply, আর Table 3.2-এর ফলাফল। যা পরীক্ষা করেননি তা "tested" লিখবেন না।</li>
   <li>CamScanner দিয়ে scan করে <b>একটি PDF</b>, সর্বোচ্চ <b>10 MB</b>। নাম: <code>Section_GroupNo_StudentID_Report.pdf</code></li>
@@ -94,7 +95,8 @@
   <li>Move one water nozzle on a rail to the dry pot and run the pump for a fixed time.</li>
   <li>Confirm that a pot is really under the nozzle before pumping.</li>
   <li>Take plant photos and get an AI-based disease diagnosis in Bangla or English.</li>
-  <li>Monitor and control the system from a website over Wi-Fi.</li>
+  <li>Monitor and control the system from a website over Wi-Fi, in Bangla or English, on a computer or as an app on a phone.</li>
+  <li>Keep a history of watering and plant health, and alert the user when something goes wrong.</li>
 </ul>
 
 <h2>1.3 Motivation</h2>
@@ -133,7 +135,9 @@
 <tr><td>Arduino IDE with esp32 board package</td><td>Programming both boards (C/C++)</td></tr>
 <tr><td>Python with FastAPI</td><td>Server on the computer</td></tr>
 <tr><td>SQLite</td><td>History of moisture, events and scans</td></tr>
-<tr><td>HTML, CSS, JavaScript</td><td>Website</td></tr>
+<tr><td>HTML, CSS, JavaScript</td><td>Website (English / Bangla interface, installable as a phone app)</td></tr>
+<tr><td>pytest, Puppeteer</td><td>Automated tests of the server and the website</td></tr>
+<tr><td>Telegram Bot API, SMTP e-mail (optional)</td><td>Sending alerts to the user's phone</td></tr>
 <tr><td>Google Gemini API</td><td>Disease diagnosis, voice to text, follow-up questions</td></tr>
 <tr><td>Git and GitHub</td><td>Version control</td></tr>
 </table>
@@ -267,6 +271,8 @@
   <li>The ultrasonic sensor confirms that the pot is present. If it is not, the system goes Home and tries once more, then reports an error without pumping.</li>
   <li>The pump runs for 2 seconds (default, maximum 10 seconds) and the carriage returns Home.</li>
   <li>For disease detection the turntable turns the plant, the ESP32-CAM takes photos from four sides and the server sends them to the AI, which returns the disease, treatment and care advice.</li>
+  <li>The server reads the controller status every 2 seconds (every 0.5 seconds while the carriage moves), stores one moisture reading per minute and every watering in its database, and shows them on the website.</li>
+  <li>The server raises an <b>alert</b> when a pot stays dry, a watering fails, the AI finds a disease or the controller goes offline. The alert appears on the website and as a phone notification, and can also be sent by Telegram or e-mail.</li>
 </ol>
 
 <h3>Flowchart</h3>
@@ -384,7 +390,38 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
   <li><b>I2C / SPI / assembly:</b> not used directly in the main controller program.</li>
 </ul>
 
-<h2>3.3 Results</h2>
+<h3>(i) Server and website</h3>
+<p>The ESP32 only exposes its status and commands; the Python server on the computer turns them into a complete application:</p>
+<ul>
+  <li><b>Home:</b> a plant health overview (pots needing water, latest diagnosis, waterings in 24 hours, last watering) and one card per pot.</li>
+  <li><b>Diagnosis:</b> the 360&deg; scan or an uploaded photo, the AI result in Bangla or English, read aloud, and a printable report.</li>
+  <li><b>Care:</b> a live drawing of the rail; the carriage moves smoothly between the readings of the controller.</li>
+  <li><b>History:</b> moisture chart with watering marks, water used per pot per day, a plant health timeline, and export to CSV (Excel).</li>
+  <li>The whole interface can be switched between <b>English and Bangla</b>, and between light and dark mode.</li>
+  <li>The website can be <b>installed as an app</b> on a phone (web app manifest and service worker).</li>
+</ul>
+<p>The dry-pot alert waits until Auto watering has had a chance to fix the pot, and never repeats the same alert within 30 minutes:</p>
+<pre>dry = p.enabled and p.sensor_ok and p.moisture &lt;= p.threshold
+if dry:
+    dry_since.setdefault(pot, now)
+    if pot not in alerted and now - dry_since[pot] &gt;= grace:   # grace = 30 min with Auto on
+        alerted.add(pot)
+        raise_alert("dry", f"Pot {pot} is dry", ...)           # website + Telegram / e-mail
+elif p.moisture &gt; p.threshold + 5:                             # margin, so it does not flap
+    dry_since.pop(pot, None); alerted.discard(pot)</pre>
+
+<h2>3.3 Website Screenshots</h2>
+<p>The figures below were taken with the built-in simulator, which imitates the rail, the sensors and the camera.</p>
+<figure><img src="../docs/screenshots/home.png" alt="Home page" style="width:100%;border:1px solid #999">
+<figcaption>Figure 3.1: Home page - live app preview and plant health overview</figcaption></figure>
+<figure><img src="../docs/screenshots/care.png" alt="Care page" style="width:100%;border:1px solid #999">
+<figcaption>Figure 3.2: Care page - rail with the carriage at Home, ultrasonic sensor and three pots with their moisture</figcaption></figure>
+<figure><img src="../docs/screenshots/diagnosis.png" alt="Diagnosis page" style="width:100%;border:1px solid #999">
+<figcaption>Figure 3.3: Diagnosis page - camera view and the AI result (plant, disease, urgency, treatment)</figcaption></figure>
+<figure><img src="../docs/screenshots/history.png" alt="History page" style="width:100%;border:1px solid #999">
+<figcaption>Figure 3.4: History page - water used per pot per day and the plant health timeline</figcaption></figure>
+
+<h2>3.4 Results</h2>
 <p><b>Table 3.1: Expected behaviour (normal and edge cases)</b></p>
 <table>
 <tr><th>Case</th><th>Expected behaviour</th></tr>
@@ -394,6 +431,9 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
 <tr><td>Edge: soil sensor disconnected or reading invalid</td><td>That pot is skipped if the value is out of the valid range</td></tr>
 <tr><td>Edge: carriage pushed by hand (after automatic calibration)</td><td>System detects it and returns Home</td></tr>
 <tr><td>Edge: computer switched off</td><td>Watering continues on the ESP32</td></tr>
+<tr><td>Edge: pot still dry 30 minutes after Auto watering</td><td>Alert on the website (and Telegram / e-mail if set up), only once</td></tr>
+<tr><td>Edge: controller loses power or Wi-Fi</td><td>"Controller offline" alert; the website reconnects by itself when it is back</td></tr>
+<tr><td>Edge: upload of a file that is not an image</td><td>Rejected with a clear message, nothing is sent to the AI</td></tr>
 </table>
 
 <p><b>Table 3.2: Testing status</b></p>
@@ -404,6 +444,9 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
 <tr><td>Camera photo, controller to server connection</td><td>Tested on the hardware</td><td></td></tr>
 <tr><td>AI diagnosis, Bangla voice to text</td><td>Tested with real Gemini requests on the server</td><td></td></tr>
 <tr><td>Website</td><td>Tested in a browser with the simulator</td><td></td></tr>
+<tr><td>Server (21 automated tests: API, watering, history, diagnosis, alert rules)</td><td>All passed (pytest, simulator)</td><td></td></tr>
+<tr><td>Website (11 automated browser tests: every page, Bangla, dark mode, alerts, offline)</td><td>All passed (Puppeteer in Chrome)</td><td></td></tr>
+<tr><td>Telegram / e-mail alerts, phone app install</td><td>Needs a bot token / mail account and https; test with your own</td><td></td></tr>
 <tr><td>New homing, position guard, new calibration method</td><td>Tested in simulation; hardware test pending</td><td></td></tr>
 <tr><td>Wi-Fi setup from website, fast camera preview</td><td>Compiled and simulated; board test pending</td><td></td></tr>
 </table>
@@ -415,7 +458,7 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
 <p><i>This chapter summarises the project and states its limitations, future work and my contribution.</i></p>
 
 <h2>4.1 Summary</h2>
-<p>An ESP32-based system was built that measures the soil moisture of three pots, moves a single nozzle to the dry pot and waters it with safety checks. An ESP32-CAM and an AI service help to identify plant disease, and a website allows monitoring and control. The project applies GPIO, ADC, timers, stepper motor control, sensor interfacing, UART and Wi-Fi communication.</p>
+<p>An ESP32-based system was built that measures the soil moisture of three pots, moves a single nozzle to the dry pot and waters it with safety checks. An ESP32-CAM and an AI service help to identify plant disease, and a bilingual (Bangla / English) website allows monitoring and control, keeps the history of watering and plant health, and alerts the user when a pot stays dry, a watering fails, a disease is found or the controller goes offline. Automated tests check the server and the website. The project applies GPIO, ADC, timers, stepper motor control, sensor interfacing, UART and Wi-Fi communication.</p>
 
 <h2>4.2 Limitations</h2>
 <ul>
@@ -423,7 +466,7 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
   <li>The rail is designed for only three pots.</li>
   <li>The ultrasonic reading can be disturbed by leaves.</li>
   <li>Disease detection needs an internet connection and has a limited number of free requests; its answer is advice, not a laboratory test.</li>
-  <li>The website needs the computer running the server, and it has no user login.</li>
+  <li>The website needs the computer running the server, and it has no user login. It can be used only inside the home Wi-Fi network.</li>
   <li>There is no water level sensor in the tank.</li>
   <li>Some newer features are not yet verified on the hardware.</li>
 </ul>
@@ -432,14 +475,15 @@ enqueueWater(i, cfg.waterSecs[i], false, why);</pre>
 <ul>
   <li>Add a water level sensor to stop the pump when the tank is empty.</li>
   <li>Add temperature and humidity sensors.</li>
-  <li>Add a user login and a cloud server or mobile app for remote access.</li>
+  <li>Add a user login and a cloud server, so the website and app work from outside the home network.</li>
+  <li>Measure the real water flow of the pump to show water use in millilitres, and stop watering when the tank is empty.</li>
   <li>Run a small disease detection model locally, without internet.</li>
   <li>Support more pots with a longer rail, and use solar power.</li>
 </ul>
 
 <h2>4.4 My Contribution</h2>
 <p class="bn">(প্রত্যেকে নিজে যা করেছেন শুধু তা-ই লিখুন। নিচের তালিকা থেকে বেছে নিতে পারেন।)</p>
-<p>In this project I worked on: <i>circuit wiring and power / mechanical rail and turntable / ESP32 firmware / sensor calibration / camera / server and website / AI integration / testing / video and documentation.</i></p>
+<p>In this project I worked on: <i>circuit wiring and power / mechanical rail and turntable / ESP32 firmware / sensor calibration / camera / server and website / Bangla interface / alerts / AI integration / testing / video and documentation.</i></p>
 <p style="line-height:2.3">
 <span class="fill" style="width:100%"></span><br><span class="fill" style="width:100%"></span><br>
 <span class="fill" style="width:100%"></span><br><span class="fill" style="width:100%"></span></p>
