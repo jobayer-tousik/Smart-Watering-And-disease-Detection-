@@ -30,6 +30,10 @@ class DB:
                     id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT, model TEXT, images INTEGER);
                 CREATE INDEX IF NOT EXISTS ai_usage_ts ON ai_usage(ts);
                 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+                CREATE TABLE IF NOT EXISTS alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT, pot INTEGER,
+                    title TEXT, body TEXT, read INTEGER NOT NULL DEFAULT 0);
+                CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
                 """
             )
             cols = [r["name"] for r in self.conn.execute("PRAGMA table_info(scans)")]
@@ -60,10 +64,55 @@ class DB:
                 (ts, type_, pot, secs, moisture, msg),
             )
 
-    def list_events(self, limit: int = 50) -> list[dict[str, Any]]:
+    def list_events(self, limit: int = 50, since: int = 0) -> list[dict[str, Any]]:
         with self.lock:
-            rows = self.conn.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = self.conn.execute("SELECT * FROM events WHERE ts>=? ORDER BY id DESC LIMIT ?",
+                                     (since, limit)).fetchall()
         return [dict(r) for r in rows]
+
+    def water_events(self, since: int) -> list[dict[str, Any]]:
+        """Finished waterings (pot, pump seconds) since a time: the basis of the water-use chart."""
+        with self.lock:
+            rows = self.conn.execute("SELECT ts,pot,secs FROM events WHERE type='water' AND ts>=? ORDER BY ts",
+                                     (since,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def scan_timeline(self, since: int) -> list[dict[str, Any]]:
+        """Light list of scans (no result text) for the plant health timeline."""
+        with self.lock:
+            rows = self.conn.execute("SELECT id,ts,pot,health,plant,demo FROM scans WHERE ts>=? ORDER BY ts",
+                                     (since,)).fetchall()
+        return [dict(r) for r in rows]
+
+    # ---- alerts ----
+    def add_alert(self, kind: str, pot: int, title: str, body: str) -> dict[str, Any]:
+        with self.lock, self.conn:
+            cur = self.conn.execute("INSERT INTO alerts (ts,kind,pot,title,body) VALUES (?,?,?,?,?)",
+                                    (int(time.time()), kind, pot, title, body))
+            row = self.conn.execute("SELECT * FROM alerts WHERE id=?", (cur.lastrowid,)).fetchone()
+        return dict(row)
+
+    def list_alerts(self, limit: int = 30, after: int = 0) -> list[dict[str, Any]]:
+        with self.lock:
+            rows = self.conn.execute("SELECT * FROM alerts WHERE id>? ORDER BY id DESC LIMIT ?", (after, limit)).fetchall()
+        return [dict(r) for r in rows]
+
+    def alert_counts(self) -> tuple[int, int]:
+        """(unread alerts, newest alert id)"""
+        with self.lock:
+            r = self.conn.execute("SELECT COALESCE(SUM(read=0),0) AS u, COALESCE(MAX(id),0) AS m FROM alerts").fetchone()
+        return int(r["u"]), int(r["m"])
+
+    def mark_alerts_read(self, upto: Optional[int] = None) -> None:
+        with self.lock, self.conn:
+            if upto is None:
+                self.conn.execute("UPDATE alerts SET read=1")
+            else:
+                self.conn.execute("UPDATE alerts SET read=1 WHERE id<=?", (upto,))
+
+    def clear_alerts(self) -> int:
+        with self.lock, self.conn:
+            return self.conn.execute("DELETE FROM alerts").rowcount
 
     # ---- scans ----
     def add_scan(self, source: str, pot: Optional[int], image: str, mime: str, result: dict, demo: bool,

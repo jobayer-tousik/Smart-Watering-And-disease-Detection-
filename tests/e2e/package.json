@@ -1,0 +1,7 @@
+{
+  "name": "plantrail-e2e",
+  "private": true,
+  "description": "Browser tests for the PlantRail website (drives Chrome / Edge with puppeteer-core)",
+  "scripts": { "test": "node e2e.js" },
+  "devDependencies": { "puppeteer-core": "^23.0.0" }
+}

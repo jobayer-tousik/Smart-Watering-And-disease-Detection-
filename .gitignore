@@ -23,3 +23,7 @@ Thumbs.db
 
 # Claude Code local config
 .claude/
+
+# test tooling
+node_modules/
+.pytest_cache/

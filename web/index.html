@@ -7,10 +7,26 @@
   <meta name="description" content="Automatic watering, soil monitoring and AI plant diagnosis for three pots.">
   <meta name="theme-color" content="#f4f7f1">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PlantRail">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap"></noscript>
+  <script>
+    /* pick the theme before the page paints, so dark mode never flashes white */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('plantrail.theme'); } catch (e) { /* storage blocked */ }
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+      document.documentElement.classList.add('intro');   /* one-time entrance animation */
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,6 +55,12 @@
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M8 7.500A6 6 0 0 1 17.600 11 4 4 0 0 1 20 17.500M16 18H7a5 5 0 0 1-2.500-9.300"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
   </defs>
 </svg>
@@ -66,6 +88,22 @@
     <span class="pill" id="pillCam" title="ESP32-CAM"><i class="dot"></i><span>Camera</span></span>
     <span class="pill" id="pillAi" title="AI diagnosis"><i class="dot"></i><span>AI</span></span>
   </div>
+  <button class="hdr-btn lang-btn" id="langBtn" type="button" lang="bn" aria-label="বাংলায় দেখুন" title="বাংলায় দেখুন">বাং</button>
+  <div class="bell-wrap">
+    <button class="icon-btn hdr-btn" id="bellBtn" type="button" aria-label="Alerts" title="Alerts" aria-expanded="false" aria-controls="alertPanel"><svg class="ic"><use href="#i-bell"/></svg><span class="bell-badge" id="bellBadge" hidden>0</span></button>
+    <div class="alert-panel" id="alertPanel" role="dialog" aria-label="Alerts" hidden>
+      <div class="ap-head"><b>Alerts</b><button class="btn ghost sm" id="alertsRead" type="button">Mark all read</button></div>
+      <div class="ap-notify" id="apNotify"></div>
+      <ul class="ap-list" id="alertList"></ul>
+      <div class="ap-foot"><small id="apChannels"></small><div class="head-actions"><button class="btn ghost sm" id="alertsTest" type="button">Send test alert</button><button class="btn ghost sm" id="alertsClear" type="button">Clear all</button></div></div>
+    </div>
+  </div>
+  <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Dark mode"><svg class="ic"><use href="#i-moon"/></svg></button>
+  <div class="net-banner" id="netBar" role="alert" hidden>
+    <svg class="ic"><use href="#i-cloud-off"/></svg>
+    <div><b id="netTitle">Lost connection to the PlantRail server</b><span id="netSub">Reconnecting automatically…</span></div>
+    <button class="btn sm" id="netRetry" type="button">Retry now</button>
+  </div>
 </header>
 
 <div class="banner-alert" id="alertBar" hidden></div>
@@ -91,7 +129,9 @@
         <button class="feature" data-go="diagnosis"><svg class="ic"><use href="#i-leaf"/></svg><b>Leaf Scanner</b><i class="bar"></i></button>
       </div>
 
+      <div class="phone-stage" id="phoneStage">
       <div class="phone" aria-label="Live preview of the app">
+        <i class="phone-btn vol" aria-hidden="true"></i><i class="phone-btn pwr" aria-hidden="true"></i>
         <div class="phone-notch"></div>
         <div class="phone-screen">
           <div class="app-head">
@@ -120,7 +160,10 @@
             <button data-go="care"><svg class="ic"><use href="#i-sprout"/></svg>Care</button>
             <button data-go="history"><svg class="ic"><use href="#i-clock"/></svg>History</button>
           </nav>
+          <i class="phone-glare" aria-hidden="true"></i>
         </div>
+      </div>
+      <div class="phone-floor" aria-hidden="true"></div>
       </div>
 
       <div class="stage-col right">
@@ -130,11 +173,14 @@
     </div>
   </div>
 
+  <h2 class="section-title">Plant health overview</h2>
+  <div class="overview" id="overview" aria-live="polite"><div class="ov sk" aria-hidden="true"></div><div class="ov sk" aria-hidden="true"></div><div class="ov sk" aria-hidden="true"></div><div class="ov sk" aria-hidden="true"></div></div>
+
   <h2 class="section-title">Soil moisture <small id="nextCheck"></small></h2>
   <div class="rings" id="rings"></div>
 
   <h2 class="section-title">System</h2>
-  <div class="tiles" id="tiles"></div>
+  <div class="tiles" id="tiles"><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div><div class="tile sk" aria-hidden="true"></div></div>
 
   <div class="pill-banner">
     <img src="assets/favicon.svg" alt="" width="46" height="46">
@@ -176,7 +222,7 @@
         </div>
       </div>
 
-      <div class="btn-row wrap">
+      <div class="btn-row scan-actions">
         <button class="btn primary lg" id="sweepScanBtn"><svg class="ic"><use href="#i-rotate"/></svg>360° plant scan</button>
         <button class="btn ghost lg" id="scanBtn"><svg class="ic"><use href="#i-camera"/></svg>One photo</button>
         <button class="btn ghost lg" id="uploadBtn"><svg class="ic"><use href="#i-upload"/></svg>Upload photo</button>
@@ -192,11 +238,12 @@
     </div>
 
     <div class="card result-panel" id="resultPanel" aria-live="polite">
+      <div class="print-head"><img src="assets/favicon.svg" alt="" width="40" height="40"><div><b>PlantRail · Plant diagnosis report</b><span id="printDate"></span></div></div>
       <div id="resultBody">
         <div class="empty">
           <svg class="ic xl"><use href="#i-leaf"/></svg>
           <h3>Ready when you are</h3>
-          <p>Press <b>360° plant scan</b>: the turntable turns the plant +180° and back, then -180° and back, and the camera takes photos from four sides.</p>
+          <p data-i18n="diagEmpty">Press <b>360° plant scan</b>: the turntable turns the plant +180° and back, then -180° and back, and the camera takes photos from four sides.</p>
         </div>
       </div>
       <div class="ask" id="askBox" hidden>
@@ -255,9 +302,9 @@
   <div class="card" id="teachCard">
     <h3>Manual setup <small class="sub">no ultrasonic or End sensor needed</small></h3>
     <ol class="steps">
-      <li>Jog the carriage to the <b>Home</b> end (next to IR 1) and press <b>Set Home here</b>.</li>
-      <li>Jog to the middle of <b>pot 1</b> and press <b>Save pot 1</b>. Do the same for pot 2 and pot 3 (each further from Home).</li>
-      <li>Press <b>Finish</b>. The carriage can now drive to every pot and water it.</li>
+      <li data-i18n="teach1">Jog the carriage to the <b>Home</b> end (next to IR 1) and press <b>Set Home here</b>.</li>
+      <li data-i18n="teach2">Jog to the middle of <b>pot 1</b> and press <b>Save pot 1</b>. Do the same for pot 2 and pot 3 (each further from Home).</li>
+      <li data-i18n="teach3">Press <b>Finish</b>. The carriage can now drive to every pot and water it.</li>
     </ol>
     <p class="teach-pos">Carriage position <b id="teachPos">0</b> steps <span id="teachSensors"></span></p>
     <div class="btn-row wrap jog-row">
@@ -285,7 +332,7 @@
       <div class="pot-table" id="potTable"></div>
       <div class="tool">
         <b>Soil sensors: calibrate all three together</b>
-        <p><b>1.</b> Take the 3 sensors out of the soil and hold them in the <em>air</em> (not touching anything), wait 5 s, press <em>Set dry</em>. <b>2.</b> Put them in a glass of water up to the white line, wait 5 s, press <em>Set wet</em>. Until then the percentages are only a guess and differ from pot to pot.</p>
+        <p data-i18n="soilCal"><b>1.</b> Take the 3 sensors out of the soil and hold them in the <em>air</em> (not touching anything), wait 5 s, press <em>Set dry</em>. <b>2.</b> Put them in a glass of water up to the white line, wait 5 s, press <em>Set wet</em>. Until then the percentages are only a guess and differ from pot to pot.</p>
         <div class="btn-row wrap">
           <button class="btn ghost sm" id="calDryAll">Set dry (all 3, in air)</button>
           <button class="btn ghost sm" id="calWetAll">Set wet (all 3, in water)</button>
@@ -323,7 +370,7 @@
     <h3>Bring-up tools</h3>
     <div class="tools">
       <div class="tool">
-        <b>Direction test</b><p>Positive must move the carriage <em>towards End</em>. If not, set <code>INVERT_RAIL_DIR</code> in config.h.</p>
+        <b>Direction test</b><p data-i18n="dirTest">Positive must move the carriage <em>towards End</em>. If not, set <code>INVERT_RAIL_DIR</code> in config.h.</p>
         <div class="btn-row wrap">
           <button class="btn ghost sm" data-act="jog" data-params='{"steps":-800}'>◀ 800</button>
           <button class="btn ghost sm" data-act="jog" data-params='{"steps":-200}'>◀ 200</button>
@@ -332,7 +379,7 @@
         </div>
       </div>
       <div class="tool">
-        <b>Pump test</b><p>Runs the pump without moving. It must be <em>off</em> while idle; if it runs, flip <code>PUMP_ACTIVE_LOW</code>.</p>
+        <b>Pump test</b><p data-i18n="pumpTest">Runs the pump without moving. It must be <em>off</em> while idle; if it runs, flip <code>PUMP_ACTIVE_LOW</code>.</p>
         <div class="btn-row wrap">
           <button class="btn ghost sm" data-act="pump" data-params='{"secs":2}'><svg class="ic"><use href="#i-drop"/></svg>Pump 2 s</button>
           <button class="btn ghost sm" data-act="pump" data-params='{"secs":5}'>Pump 5 s</button>
@@ -340,7 +387,7 @@
       </div>
       <div class="tool">
         <b>Turntable (lower motor)</b>
-        <p><em>360° sweep</em>: turns 180° one way, comes back to centre, turns 180° the other way, comes back to centre. The cable never twists more than half a turn.<span id="turnDeg"></span></p>
+        <p data-i18n="turnTest"><em>360° sweep</em>: turns 180° one way, comes back to centre, turns 180° the other way, comes back to centre. The cable never twists more than half a turn.<span id="turnDeg"></span></p>
         <div class="btn-row wrap">
           <button class="btn primary sm" data-act="sweep" id="sweepBtn"><svg class="ic"><use href="#i-rotate"/></svg>360° sweep</button>
           <button class="btn ghost sm" data-act="turntable" data-params='{"deg":-90}'>-90°</button>
@@ -352,7 +399,7 @@
 
   <div class="card" id="wifiCard">
     <div class="card-head"><h3>Wi-Fi of the boards</h3><button class="btn ghost sm" id="wifiReload" type="button">Refresh</button></div>
-    <p class="hint" style="margin-top:0">Change the Wi-Fi network of the controller or the camera from here, without re-flashing. The board restarts and joins the new network; if the name or password is wrong it goes back to the old network. A board that cannot join any network opens its own Wi-Fi <b>PlantRail-Setup</b> (password <b>plantrail1</b>): connect your phone to it and open <b>192.168.4.1</b>.</p>
+    <p class="hint" style="margin-top:0" data-i18n="wifiHint">Change the Wi-Fi network of the controller or the camera from here, without re-flashing. The board restarts and joins the new network; if the name or password is wrong it goes back to the old network. A board that cannot join any network opens its own Wi-Fi <b>PlantRail-Setup</b> (password <b>plantrail1</b>): connect your phone to it and open <b>192.168.4.1</b>.</p>
     <div class="wifi-grid" id="wifiBoards"></div>
   </div>
 </section>
@@ -363,27 +410,54 @@
   <div class="card">
     <div class="card-head">
       <h3>Soil moisture</h3>
-      <button class="btn ghost sm" data-clear="moisture" type="button">Clear chart data</button>
-      <div class="seg" id="rangeSeg" role="group" aria-label="Time range">
-        <button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="168">7 d</button>
+      <div class="head-actions">
+        <div class="seg" id="rangeSeg" role="group" aria-label="Time range">
+          <button data-h="6">6 h</button><button data-h="24" class="on">24 h</button><button data-h="168">7 d</button>
+        </div>
+        <button class="btn ghost sm" data-export="moisture" type="button"><svg class="ic"><use href="#i-download"/></svg>Export CSV</button>
+        <button class="btn ghost sm" data-clear="moisture" type="button">Clear chart data</button>
       </div>
     </div>
     <div class="chart" id="moistChart"></div>
-    <div class="legend"><span><i style="background:var(--p1)"></i>Pot 1</span><span><i style="background:var(--p2)"></i>Pot 2</span><span><i style="background:var(--p3)"></i>Pot 3</span></div>
+    <div class="legend"><span><i style="background:var(--p1)"></i>Pot 1</span><span><i style="background:var(--p2)"></i>Pot 2</span><span><i style="background:var(--p3)"></i>Pot 3</span><span><i class="lg-ring"></i>Watering</span></div>
+  </div>
+
+  <div class="card-head trends-head">
+    <h2 class="section-title" style="margin:0">Trends</h2>
+    <div class="seg" id="daysSeg" role="group" aria-label="Days shown">
+      <button data-d="7" class="on">7 days</button><button data-d="14">14 days</button><button data-d="30">30 days</button>
+    </div>
+  </div>
+  <div class="hist-grid">
+    <div class="card">
+      <div class="card-head"><h3>Water used</h3><b class="total" id="waterTotal"></b></div>
+      <div class="chart" id="waterChart"></div>
+      <div class="legend"><span><i style="background:var(--p1)"></i>Pot 1</span><span><i style="background:var(--p2)"></i>Pot 2</span><span><i style="background:var(--p3)"></i>Pot 3</span></div>
+      <p class="hint" id="waterHint"></p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Plant health timeline</h3></div>
+      <div class="chart" id="healthChart"></div>
+      <div class="legend"><span><i class="lg-dot ok"></i>Healthy</span><span><i class="lg-dot warn"></i>Stressed</span><span><i class="lg-dot bad"></i>Diseased</span><span><i class="lg-dot info"></i>Unknown</span></div>
+      <p class="hint">Every dot is one diagnosis. Click a dot to open it.</p>
+    </div>
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>Activity</h3><button class="btn ghost sm" data-clear="events" type="button">Clear activity</button></div>
+    <div class="card-head"><h3>Activity</h3><div class="head-actions"><button class="btn ghost sm" data-export="events" type="button"><svg class="ic"><use href="#i-download"/></svg>Export CSV</button><button class="btn ghost sm" data-clear="events" type="button">Clear activity</button></div></div>
     <ul class="log" id="eventLog"></ul>
   </div>
 
-  <div class="card-head" style="margin-top:8px"><h2 class="section-title" style="margin:0">Scans</h2><button class="btn ghost sm" data-clear="scans" type="button">Delete all scans</button></div>
+  <div class="card-head" style="margin-top:8px"><h2 class="section-title" style="margin:0">Scans</h2><div class="head-actions"><button class="btn ghost sm" data-export="scans" type="button"><svg class="ic"><use href="#i-download"/></svg>Export CSV</button><button class="btn ghost sm" data-clear="scans" type="button">Delete all scans</button></div></div>
   <div class="gallery" id="gallery2"></div>
 </section>
 
 </main>
 
-<footer class="foot">PlantRail · ESP32 · AI vision (Gemini) · <span id="footMode"></span></footer>
+<footer class="foot">
+  <button class="btn ghost sm install-btn" id="installBtn" type="button" hidden><svg class="ic"><use href="#i-download"/></svg>Install the PlantRail app</button>
+  <div>PlantRail · ESP32 · AI vision (Gemini) · <span id="footMode"></span></div>
+</footer>
 
 <!-- ============ mobile bottom nav ============ -->
 <nav class="bottomnav" aria-label="Sections">
@@ -395,6 +469,7 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

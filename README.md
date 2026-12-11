@@ -1,11 +1,19 @@
-﻿# PlantRail: smart plant watering and monitoring
+# PlantRail: smart plant watering and monitoring
 
 An ESP32 rail carriage that waters three pots by itself, plus an ESP32-CAM that watches the plants and an AI that diagnoses leaf disease. Everything is visible on a website.
 
 * **Soil sensors decide.** Three capacitive sensors measure each pot; a pot below its threshold gets watered.
 * **The carriage finds the pots.** A stepper moves a rack carriage between two IR sensors (Home / End). An ultrasonic sensor on the carriage scans the rail once, finds the three pots, and later confirms a pot is really under the nozzle before the pump starts.
 * **The camera looks, AI diagnoses.** The ESP32-CAM takes a photo, a vision AI (free Google Gemini, or Claude) identifies the plant, spots disease / pests / nutrient problems and returns treatment steps and care tips.
-* **A website shows it all**, styled after the "Scan Plants Fast" poster: live camera, moisture rings, rail diagram, diagnosis, history charts.
+* **A website shows it all**, styled after the "Scan Plants Fast" poster: live camera, moisture rings, rail diagram, diagnosis, history charts. In English or Bangla, light or dark, and installable as an app on a phone.
+
+| Home | Disease diagnosis |
+|---|---|
+| ![Home page with the plant health overview](docs/screenshots/home.png) | ![AI diagnosis of a tomato leaf](docs/screenshots/diagnosis.png) |
+| **Rail & watering** | **History and trends** |
+| ![Rail diagram with carriage, ultrasonic sensor and three pots](docs/screenshots/care.png) | ![Water used per day and plant health timeline](docs/screenshots/history.png) |
+
+<p align="center"><img src="docs/screenshots/home-dark-bangla.png" alt="The home page in dark mode and Bangla" width="70%"></p>
 
 ```
 ESP32 DevKit ─┐                                   ┌─► website (browser)
@@ -24,7 +32,8 @@ Watering logic runs **on the ESP32**, so plants keep getting watered even when t
 | `firmware/main_controller/` | ESP32 DevKit sketch: rail, pots, soil, pump, REST API |
 | `firmware/esp32_cam/` | ESP32-CAM sketch: snapshot + MJPEG stream |
 | `server/` | Python (FastAPI) server: website host, device proxy, AI diagnosis, history DB, simulator |
-| `web/` | the website (plain HTML / CSS / JS, no build step) |
+| `web/` | the website (plain HTML / CSS / JS, no build step); `i18n.js` = Bangla interface, `sw.js` + `manifest.webmanifest` = installable app |
+| `tests/` | server tests (pytest) and browser tests (`tests/e2e`) |
 | `docs/HARDWARE.md` | **pin map, wiring, power, mechanics** |
 | `docs/WIRING.md` | **every wire connection as tables (Bangla + English)**: pins, power, ULN2003, IR, ultrasonic, soil, relay + pump, ESP32-CAM, check-list |
 | `docs/PROJECT_SUMMARY_BN.md` | **full project summary in Bangla**: how it works, AI, website, setup steps, troubleshooting, what is tested |
@@ -33,12 +42,47 @@ Watering logic runs **on the ESP32**, so plants keep getting watered even when t
 ## 1. Try the website without hardware
 
 ```bash
-start_server.bat --mock
+start_server.bat --mock        # Windows
+./start_server.sh --mock       # macOS / Linux
 ```
 
-Open <http://localhost:8000>. A simulated rail, soil sensors and camera let you click through everything. AI answers are canned demo results until you add an API key.
+Open <http://localhost:8000>. A simulated rail, soil sensors and camera let you click through everything. AI answers are canned demo results until you add an API key. The simulator keeps its own history (`data/demo.db`), so demo data never mixes with real readings.
 
-(Manual way: `python -m venv .venv`, `.venv\Scripts\pip install -r server\requirements.txt`, `.venv\Scripts\python -m server --mock`.)
+(Manual way: `python -m venv .venv`, `.venv\Scripts\pip install -r server\requirements.txt`, `.venv\Scripts\python -m server --mock`; on macOS / Linux use `python3` and `.venv/bin/`.)
+
+## Website features
+
+| Feature | Where | Notes |
+|---|---|---|
+| **Plant health overview** | Home | pots needing water, latest diagnosis, waterings in 24 h, last watering; one card per pot with a *Water now* and *Scan pot* button |
+| **Bangla / English** | `বাং` / `EN` button in the header | the whole interface, dates included; the AI answer language follows it (can still be changed on Diagnosis) |
+| **Dark mode** | moon / sun button | follows the computer's setting until you choose; the switch animates as a circle growing from the button |
+| **Alerts** | bell in the header | a pot that stays dry, a failed watering, a disease found by the AI, the controller going offline. Browser notifications after you allow them; optionally Telegram and e-mail (see below) |
+| **Trends** | History | water used per pot per day (pump seconds, or ml with `PUMP_ML_PER_SEC`), a plant health timeline (click a dot to open that diagnosis), watering rings on the moisture chart; 7 / 14 / 30 days |
+| **CSV export** | History | moisture readings, activity and scans, opens in Excel (UTF-8, Bangla included) |
+| **Printable report** | Diagnosis, *Print / save PDF* | a one-page diagnosis report with photo, issues, treatment and prevention |
+| **Install as an app** | browser menu, or *Install* in the footer | own icon and window on Android, iPhone (Share > Add to Home Screen) and desktop Chrome / Edge. Needs `https` or `localhost` |
+| **Connection banner** | top of every page | shows when the server or this device is offline and reconnects by itself |
+
+### Alerts on Telegram or e-mail
+
+Alerts always appear under the bell. To also get them on your phone, fill in `.env` and restart the server:
+
+* **Telegram:** talk to `@BotFather`, `/newbot`, copy the token to `TELEGRAM_BOT_TOKEN`. Send your bot any message, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `chat.id` to `TELEGRAM_CHAT_ID`.
+* **E-mail:** `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_TO`. For Gmail use `smtp.gmail.com` and an App Password, never your normal password.
+
+Then press **Send test alert** in the bell panel. The same alert is not repeated within 30 minutes; with Auto watering on, a dry pot is only reported if it is still dry after `ALERT_DRY_MINUTES` (30).
+
+## Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt     # Windows: .venv\Scripts\pip ...
+.venv/bin/python -m pytest                        # 21 server tests, simulator, ~6 s
+
+cd tests/e2e && npm install && npm test           # 11 browser tests in Chrome / Edge, ~25 s
+```
+
+The server tests use FastAPI's test client with the simulator, the demo AI and a temporary data folder, so they never touch your history or send alerts. They cover the status API, device commands, watering events, the history summary, photo upload and diagnosis, the alert rules (dry, offline, failed watering, disease, no repeats) and the website files. The browser tests start their own server on port 8765 and click through every page: navigation, dark mode, watering, photo diagnosis, history charts, alerts, Bangla and back, the app manifest and service worker, and the offline banner. Set `CHROME_PATH` if Chrome is not found.
 
 ## 2. Set up the real thing
 
@@ -177,4 +221,8 @@ All on the ESP32 (port 80). `POST` calls need the header `X-Api-Key`.
 
 ## Status
 
-Both sketches compile for the ESP32 and ESP32-CAM, and the website, server and simulator were tested together in the browser. **Not yet verified on real hardware**: motor direction, IR polarity, pump polarity and the live Claude call (needs your API key). Use the bring-up checklist above.
+Both sketches compile for the ESP32 and ESP32-CAM, and the website, server and simulator are covered by the automated tests above. **Not yet verified on real hardware**: motor direction, IR polarity, pump polarity and the live Claude call (needs your API key). Use the bring-up checklist above.
+
+## License
+
+Released under the [MIT License](LICENSE).

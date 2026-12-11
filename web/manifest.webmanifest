@@ -1,0 +1,21 @@
+{
+  "name": "PlantRail Smart Plant Care",
+  "short_name": "PlantRail",
+  "description": "Automatic watering, soil monitoring and AI plant disease diagnosis.",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7f1",
+  "theme_color": "#1c4a2a",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a plant", "url": "./#diagnosis", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rail & watering", "url": "./#care", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
